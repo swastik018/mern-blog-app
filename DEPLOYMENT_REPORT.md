@@ -92,16 +92,29 @@ The `docker-compose.yml` orchestrates three services:
 **Commands:**
 ```bash
 # Start all services
-docker-compose up --build
+docker compose up --build
 
 # Start in detached mode
-docker-compose up -d --build
+docker compose up -d --build
 
 # Stop all services
-docker-compose down
+docker compose down
 
 # Stop and remove volumes
-docker-compose down -v
+docker compose down -v
+```
+
+**Verified Local Container Execution (`docker images` & `docker ps`):**
+```text
+IMAGE                              ID             DISK USAGE   CONTENT SIZE
+mongo:7                            41e8195b2791        1.2GB          305MB
+wapwrassignment4-backend:latest    2e3fc30b79f6        212MB         51.2MB
+wapwrassignment4-frontend:latest   3c3c60b99ea5        103MB         28.9MB
+
+NAMES                IMAGE                       STATUS          PORTS
+mern-blog-frontend   wapwrassignment4-frontend   Up              0.0.0.0:3000->80/tcp
+mern-blog-backend    wapwrassignment4-backend    Up              0.0.0.0:5000->5000/tcp
+mern-blog-mongodb    mongo:7                     Up              0.0.0.0:27017->27017/tcp
 ```
 
 ---
@@ -241,3 +254,28 @@ The following secrets are configured in the GitHub repository **Settings → Sec
 ## 10. Conclusion
 
 This assignment demonstrates a complete DevOps pipeline for a MERN Stack Blog Application — from local development with Docker Compose to cloud deployment from Docker Hub with MongoDB Atlas, with fully automated CI/CD pipelines using GitHub Actions. The containerization ensures consistent environments across development, testing, and production, while the CI/CD pipelines automate the entire build-test-deploy lifecycle.
+
+---
+
+## 11. Deployment & Execution Screenshots
+
+### 11.1 GitHub Actions CI/CD Workflows Passing
+![GitHub Actions CI/CD Workflows](screenshots/01-github-actions-cicd.png)
+
+### 11.2 Docker Hub — Backend Image Published (`swastik018/mern-blog-backend`)
+![Docker Hub Backend Tags](screenshots/02-dockerhub-backend.png)
+
+### 11.3 Docker Hub — Frontend Image Published (`swastik018/mern-blog-frontend`)
+![Docker Hub Frontend Tags](screenshots/03-dockerhub-frontend.png)
+
+### 11.4 Cloud Deployment — Render Dashboard (Both Services Live)
+![Render Dashboard](screenshots/04-render-dashboard.png)
+
+### 11.5 Blog Application Running in the Cloud (Initial Home Page)
+![Live Blog App Home](screenshots/05-live-app-home.png)
+
+### 11.6 Blog Application Running in the Cloud (Post Created & Persisted in MongoDB Atlas)
+![Live Blog App Post Created](screenshots/06-live-app-post-created.png)
+
+### 11.7 Application Running Locally via Docker Compose (`http://localhost:3000`)
+![Docker Compose Local App](screenshots/07-docker-compose-local-app.png)

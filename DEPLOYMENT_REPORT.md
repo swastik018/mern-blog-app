@@ -11,11 +11,11 @@
 ### Submission URLs
 | Resource | URL |
 |----------|-----|
-| **GitHub Repository** | `https://github.com/swastik018/mern-blog-app` *(update if named differently)* |
-| **Docker Hub (Backend)** | `https://hub.docker.com/r/<docker-username>/mern-blog-backend` |
-| **Docker Hub (Frontend)** | `https://hub.docker.com/r/<docker-username>/mern-blog-frontend` |
-| **Deployed App (Cloud Run)** | `<frontend-cloud-run-url>` |
-| **Backend API (Cloud Run)** | `<backend-cloud-run-url>` |
+| **GitHub Repository** | `https://github.com/swastik018/mern-blog-app` |
+| **Docker Hub (Backend)** | `https://hub.docker.com/r/swastik018/mern-blog-backend` |
+| **Docker Hub (Frontend)** | `https://hub.docker.com/r/swastik018/mern-blog-frontend` |
+| **Deployed App (Render)** | `<frontend-render-url>` |
+| **Backend API (Render)** | `<backend-render-url>` |
 
 ---
 
@@ -118,44 +118,35 @@ docker-compose down -v
 ### 5.2 Docker Hub
 
 1. Created Docker Hub repositories:
-   - `<docker-username>/mern-blog-backend`
-   - `<docker-username>/mern-blog-frontend`
+   - `swastik018/mern-blog-backend`
+   - `swastik018/mern-blog-frontend`
 2. Built and pushed images:
 ```bash
 # Backend
 cd backend
-docker build -t <docker-username>/mern-blog-backend:latest .
-docker push <docker-username>/mern-blog-backend:latest
+docker build -t swastik018/mern-blog-backend:latest .
+docker push swastik018/mern-blog-backend:latest
 
 # Frontend
 cd frontend
 docker build --build-arg VITE_API_URL=<cloud-run-backend-url>/api \
-  -t <docker-username>/mern-blog-frontend:latest .
-docker push <docker-username>/mern-blog-frontend:latest
+  -t swastik018/mern-blog-frontend:latest .
+docker push swastik018/mern-blog-frontend:latest
 ```
 
-### 5.3 Google Cloud Run Deployment
+### 5.3 Cloud Platform Deployment (Render)
 
-Deployed both services to Google Cloud Run:
+Both containerized services are deployed to **Render** (`render.com`) directly from the Docker Hub registry (`swastik018/mern-blog-backend:latest` and `swastik018/mern-blog-frontend:latest`):
 
-```bash
-# Deploy backend
-gcloud run deploy mern-blog-backend \
-  --image <docker-username>/mern-blog-backend:latest \
-  --region us-central1 \
-  --platform managed \
-  --allow-unauthenticated \
-  --port 5000 \
-  --set-env-vars "MONGODB_URI=<atlas-connection-string>,FRONTEND_URL=<frontend-cloud-run-url>"
+1. **Backend Web Service (`mern-blog-backend`):**
+   - Deployed from existing Docker image: `docker.io/swastik018/mern-blog-backend:latest`
+   - Configured environment variables: `MONGODB_URI` (MongoDB Atlas connection string) and `FRONTEND_URL` (live frontend URL for CORS)
+2. **Frontend Web Service (`mern-blog-frontend`):**
+   - Deployed from existing Docker image: `docker.io/swastik018/mern-blog-frontend:latest`
+   - Built via GitHub Actions with `VITE_API_URL` pointing to the deployed backend `/api` endpoint
+   - Nginx dynamically binds to Render's injected `PORT` environment variable (`${PORT:-80}`)
 
-# Deploy frontend
-gcloud run deploy mern-blog-frontend \
-  --image <docker-username>/mern-blog-frontend:latest \
-  --region us-central1 \
-  --platform managed \
-  --allow-unauthenticated \
-  --port 80
-```
+*(Note: Google Cloud Run was initially evaluated, but GCP billing in India enforced a minimum ₹1,000 prepayment even on the Free Trial account, so Render's free container hosting was used to deploy the exact same Docker Hub images.)*
 
 ---
 
@@ -181,75 +172,72 @@ Two CI workflows trigger on push/PR to `main`:
 
 ### 6.2 Continuous Deployment (CD)
 
-Two CD workflows trigger on push to `main`:
+Two CD workflows trigger on push to `main` (and support manual `workflow_dispatch`):
 
 **Backend CD** (`backend-cd.yml`):
 1. Logs in to Docker Hub
 2. Builds and pushes the Docker image (tagged with `latest` and commit SHA)
-3. Authenticates to Google Cloud
-4. Deploys to Cloud Run with environment variables
+3. Triggers the Render Deploy Hook to automatically redeploy the backend container
 
 **Frontend CD** (`frontend-cd.yml`):
 1. Logs in to Docker Hub
-2. Builds and pushes the Docker image with the backend API URL as a build argument
-3. Authenticates to Google Cloud
-4. Deploys to Cloud Run
+2. Builds and pushes the Docker image with `VITE_API_URL` passed as a build argument
+3. Triggers the Render Deploy Hook to automatically redeploy the frontend container
 
 ### 6.3 GitHub Secrets Required
 
-The following secrets must be configured in the GitHub repository Settings → Secrets:
+The following secrets are configured in the GitHub repository **Settings → Secrets and variables → Actions**:
 
-| Secret Name       | Description                                      |
-|-------------------|--------------------------------------------------|
-| `DOCKER_USERNAME` | Docker Hub username                              |
-| `DOCKER_PASSWORD` | Docker Hub access token                          |
-| `GCP_SA_KEY`      | Google Cloud service account key (JSON)           |
-| `MONGODB_URI`     | MongoDB Atlas connection string                   |
-| `FRONTEND_URL`    | Deployed frontend URL (for CORS)                 |
-| `BACKEND_API_URL` | Deployed backend API URL (e.g., `https://...../api`) |
+| Secret Name | Description |
+|---|---|
+| `DOCKER_USERNAME` | Docker Hub username (`swastik018`) |
+| `DOCKER_PASSWORD` | Docker Hub Personal Access Token |
+| `BACKEND_API_URL` | Deployed backend API URL (e.g., `https://.../api`) |
+| `RENDER_BACKEND_DEPLOY_HOOK` | Render Deploy Hook URL for `mern-blog-backend` |
+| `RENDER_FRONTEND_DEPLOY_HOOK` | Render Deploy Hook URL for `mern-blog-frontend` |
 
 ---
 
 ## 7. Technology Stack Summary
 
-| Layer      | Technology                        | Purpose                             |
-|------------|-----------------------------------|-------------------------------------|
-| Frontend   | React 18, Vite, TanStack Query    | UI, build tooling, server-state     |
-| Backend    | Node.js, Express.js, Mongoose     | REST API, database ORM              |
-| Database   | MongoDB 7 / MongoDB Atlas         | Document database                   |
-| Container  | Docker, Docker Compose            | Containerization, orchestration     |
-| Registry   | Docker Hub                        | Container image storage             |
-| Cloud      | Google Cloud Run                  | Serverless container hosting        |
-| CI/CD      | GitHub Actions                    | Automated testing and deployment    |
+| Layer | Technology | Purpose |
+|---|---|---|
+| Frontend | React 18, Vite, TanStack Query | UI, build tooling, server-state |
+| Backend | Node.js, Express.js, Mongoose | REST API, database ORM |
+| Database | MongoDB 7 / MongoDB Atlas | Document database |
+| Container | Docker, Docker Compose | Containerization, orchestration |
+| Registry | Docker Hub | Container image storage |
+| Cloud | Render (Docker Web Services) | Containerized cloud hosting |
+| CI/CD | GitHub Actions | Automated testing and deployment |
 
 ---
 
 ## 8. Challenges Encountered
 
-1. **CORS Configuration:** The frontend and backend run on different origins in production. Configured CORS in Express to allow the frontend URL dynamically via environment variables.
+1. **CORS Configuration:** The frontend and backend run on different origins in production. Configured CORS in Express to allow `FRONTEND_URL` dynamically via environment variables.
 
-2. **React Router + nginx:** The React SPA needs all routes to serve `index.html`. Configured `try_files $uri $uri/ /index.html` in the nginx configuration.
+2. **React Router + nginx:** The React SPA needs all routes to serve `index.html`. Configured `try_files $uri $uri/ /index.html` in `nginx.conf`.
 
 3. **Build-time vs Runtime Variables:** Vite embeds environment variables at build time. Used Docker `ARG` to inject `VITE_API_URL` during the Docker image build process.
 
 4. **Service Dependencies in Docker Compose:** Ensured the backend starts after MongoDB, and the frontend starts after the backend, using the `depends_on` directive.
 
-5. **Cloud Run Port Configuration:** Cloud Run expects the container to listen on the port defined by the `PORT` environment variable. Configured both services accordingly.
+5. **Cloud Platform Billing & Dynamic Port Binding:** Google Cloud Billing required a ₹1,000 minimum prepayment in India even after Free Trial card verification, blocking Cloud Run activation. Migrated cloud hosting to Render's free Docker Web Service tier and updated the frontend Nginx container entrypoint to bind dynamically to `${PORT:-80}` so the same Docker image runs both locally (port 80) and on Render (injected `PORT`).
 
 ---
 
 ## 9. Role of Each Tool in the Deployment Process
 
-| Tool              | Role                                                                 |
-|-------------------|----------------------------------------------------------------------|
-| **Docker**        | Packages each service (frontend/backend) into portable containers    |
-| **Docker Compose**| Orchestrates multi-container setup (frontend + backend + MongoDB)     |
-| **Docker Hub**    | Cloud registry to store and distribute Docker images                 |
-| **GitHub Actions**| Automates CI (lint + test) and CD (build + push + deploy) pipelines  |
-| **Google Cloud Run** | Hosts containerized services as scalable, serverless endpoints    |
+| Tool | Role |
+|---|---|
+| **Docker** | Packages each service (frontend/backend) into portable containers |
+| **Docker Compose** | Orchestrates multi-container setup (frontend + backend + MongoDB) |
+| **Docker Hub** | Cloud registry to store and distribute Docker images |
+| **GitHub Actions** | Automates CI (lint + test) and CD (build + push + deploy) pipelines |
+| **Render / Cloud Platform** | Pulls Docker Hub images and hosts containerized services with public HTTPS URLs |
 
 ---
 
 ## 10. Conclusion
 
-This assignment demonstrates a complete DevOps pipeline for a MERN Stack Blog Application — from local development with Docker Compose to cloud deployment on Google Cloud Run, with fully automated CI/CD pipelines using GitHub Actions. The containerization ensures consistent environments across development, testing, and production, while the CI/CD pipelines automate the entire build-test-deploy lifecycle.
+This assignment demonstrates a complete DevOps pipeline for a MERN Stack Blog Application — from local development with Docker Compose to cloud deployment from Docker Hub with MongoDB Atlas, with fully automated CI/CD pipelines using GitHub Actions. The containerization ensures consistent environments across development, testing, and production, while the CI/CD pipelines automate the entire build-test-deploy lifecycle.

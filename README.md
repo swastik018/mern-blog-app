@@ -101,33 +101,24 @@ docker build --build-arg VITE_API_URL=<backend-url>/api -t <username>/mern-blog-
 docker push <username>/mern-blog-frontend
 ```
 
-## ☁️ Cloud Deployment (Google Cloud Run)
+## ☁️ Cloud Deployment (Render + Docker Hub)
 
-```bash
-gcloud run deploy mern-blog-backend \
-  --image <username>/mern-blog-backend:latest \
-  --region us-central1 --platform managed --allow-unauthenticated \
-  --port 5000 --set-env-vars "MONGODB_URI=<atlas-uri>"
-
-gcloud run deploy mern-blog-frontend \
-  --image <username>/mern-blog-frontend:latest \
-  --region us-central1 --platform managed --allow-unauthenticated --port 80
-```
+1. Push images to Docker Hub via GitHub Actions CD workflows (`swastik018/mern-blog-backend` and `swastik018/mern-blog-frontend`).
+2. Deploy both images as Web Services on [Render](https://render.com) with `MONGODB_URI` and `FRONTEND_URL` configured.
 
 ## ⚙️ GitHub Secrets for CI/CD
 
-| Secret             | Description                        |
-|--------------------|------------------------------------|
-| `DOCKER_USERNAME`  | Docker Hub username                |
-| `DOCKER_PASSWORD`  | Docker Hub access token            |
-| `GCP_SA_KEY`       | GCP service account key (JSON)     |
-| `MONGODB_URI`      | MongoDB Atlas connection string    |
-| `FRONTEND_URL`     | Deployed frontend URL              |
-| `BACKEND_API_URL`  | Deployed backend API URL           |
+| Secret                         | Description                              |
+|--------------------------------|------------------------------------------|
+| `DOCKER_USERNAME`              | Docker Hub username                      |
+| `DOCKER_PASSWORD`              | Docker Hub access token                  |
+| `BACKEND_API_URL`              | Deployed backend API URL (`/api`)        |
+| `RENDER_BACKEND_DEPLOY_HOOK`   | Render Deploy Hook URL for backend       |
+| `RENDER_FRONTEND_DEPLOY_HOOK`  | Render Deploy Hook URL for frontend      |
 
 ## 🛠 Tech Stack
 
 - **Frontend:** React 18, Vite, TanStack Query, React Router, Axios
 - **Backend:** Node.js, Express.js, Mongoose
-- **Database:** MongoDB
-- **DevOps:** Docker, Docker Compose, GitHub Actions, Google Cloud Run
+- **Database:** MongoDB / MongoDB Atlas
+- **DevOps:** Docker, Docker Compose, Docker Hub, GitHub Actions, Render

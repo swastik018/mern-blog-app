@@ -9,8 +9,6 @@ on:
 
 env:
   DOCKER_IMAGE: ${{ secrets.DOCKER_USERNAME }}/mern-blog-backend
-  GCP_SERVICE: mern-blog-backend
-  GCP_REGION: us-central1
 
 jobs:
   build-push-deploy:
@@ -35,20 +33,7 @@ jobs:
             ${{ env.DOCKER_IMAGE }}:latest
             ${{ env.DOCKER_IMAGE }}:${{ github.sha }}
 
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
-
-      - name: Set up Cloud SDK
-        uses: google-github-actions/setup-gcloud@v2
-
-      - name: Deploy to Cloud Run
+      - name: Deploy to Render
+        if: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK != '' }}
         run: |
-          gcloud run deploy ${{ env.GCP_SERVICE }} \
-            --image ${{ env.DOCKER_IMAGE }}:${{ github.sha }} \
-            --region ${{ env.GCP_REGION }} \
-            --platform managed \
-            --allow-unauthenticated \
-            --port 5000 \
-            --set-env-vars "MONGODB_URI=${{ secrets.MONGODB_URI }},FRONTEND_URL=${{ secrets.FRONTEND_URL }}"
+          curl -fsS -X POST "${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}"

@@ -14,8 +14,8 @@
 | **GitHub Repository** | `https://github.com/swastik018/mern-blog-app` |
 | **Docker Hub (Backend)** | `https://hub.docker.com/r/swastik018/mern-blog-backend` |
 | **Docker Hub (Frontend)** | `https://hub.docker.com/r/swastik018/mern-blog-frontend` |
-| **Deployed App (Render)** | `<frontend-render-url>` |
-| **Backend API (Render)** | `<backend-render-url>` |
+| **Deployed App (Render)** | `https://mern-blog-frontend-latest-66uu.onrender.com` |
+| **Backend API (Render)** | `https://mern-blog-backend-latest-1.onrender.com` |
 
 ---
 
